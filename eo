@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.H.I.E.L.D. Access - Misión Víctor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Press+Start+2P&display=swap');
+
+        :root {
+            --avengers-blue: #00d2ff;
+            --avengers-red: #ff003c;
+            --stark-gold: #ffcc00;
+        }
+
+        body {
+            background-color: #050a0f;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            user-select: none; /* Evita selección de texto accidental en juegos */
+        }
+
+        .retro-font {
+            font-family: 'Press+Start+2P', cursive;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        .hud-border {
+            border: 2px solid var(--avengers-blue);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.5);
+        }
+
+        .scan-line {
+            width: 100%;
+            height: 2px;
+            background: var(--avengers-blue);
+            position: absolute;
+            animation: scan 3s linear infinite;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .glitch {
+            animation: glitch 1s linear infinite;
+        }
+
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px,0) skew(0deg); }
+            4%, 60% { transform: translate(-2px,0) skew(0deg); }
+            62% { transform: translate(0,0) skew(5deg); }
+        }
+
+        .hidden { display: none; }
+
+        canvas {
+            background: #000;
+            display: block;
+            margin: 0 auto;
+            border: 2px solid #333;
+            max-width: 100%;
+            touch-action: none; /* Crucial para controles táctiles */
+        }
+
+        .btn-stark {
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid var(--avengers-blue);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .btn-stark:hover {
+            background: var(--avengers-blue);
+            color: black;
+            box-shadow: 0 0 20px var(--avengers-blue);
+        }
+
+        /* Controles móviles */
+        .mobile-controls {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 480px;
+            margin: 10px auto;
+        }
+        .control-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            padding: 15px;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            user-select: none;
+        }
+        .control-btn:active { background: rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center min-h-screen">
+
+    <!-- Header HUD -->
+    <header class="w-full max-w-4xl mb-4 flex justify-between items-center hud-border p-4 bg-slate-900/80 rounded-lg relative overflow-hidden">
+        <div class="scan-line"></div>
+        <div>
+            <h1 class="text-lg md:text-2xl text-blue-400 font-bold tracking-tighter">OPERACIÓN REYES 2026</h1>
+            <p class="text-[10px] md:text-xs text-gray-400">AGENTE: VÍCTOR GUTIÉRREZ | 50 AÑOS | NIVEL: VENGADOR</p>
+        </div>
+        <div class="text-right">
+            <div id="mission-status" class="text-xs text-yellow-500 font-bold">INICIO</div>
+        </div>
+    </header>
+
+    <main class="w-full max-w-4xl bg-slate-900/90 hud-border rounded-xl p-6 relative flex-grow flex flex-col justify-center">
+        
+        <!-- PANTALLA DE INICIO -->
+        <div id="screen-intro" class="text-center space-y-6">
+            <div class="w-20 h-20 mx-auto bg-blue-500/20 rounded-full flex items-center justify-center border-2 border-blue-400 animate-pulse">
+                <span class="text-4xl">A</span>
+            </div>
+            <h2 class="text-3xl font-bold text-white mb-4 tracking-widest">HOLA, VÍCTOR</h2>
+            <p class="text-lg leading-relaxed text-gray-300">
+                J.A.R.V.I.S. tiene un mensaje clasificado para ti. 
+                Para descubrir a quién regalas este año, debes demostrar que tus habilidades siguen intactas a los 50.
+                <br><br>
+                <span class="text-yellow-500">8 Misiones. 1 Objetivo.</span>
+            </p>
+            <button onclick="nextMission(1)" class="btn-stark px-8 py-3 rounded text-lg font-bold tracking-widest mt-4">INICIAR PROTOCOLO</button>
+        </div>
+
+        <!-- MISIÓN 1: ESCANEO BIOMÉTRICO -->
+        <div id="mission-1" class="mission-container hidden space-y-6 text-center">
+            <h2 class="text-xl text-blue-300 uppercase tracking-widest">1. Escaneo Biométrico</h2>
+            <p class="text-sm text-gray-400">Pulsa el sensor repetidamente para cargar tu firma de energía.</p>
+            
+            <div class="relative w-48 h-48 mx-auto mt-4">
+                <button id="biometric-btn" class="w-full h-full rounded-full border-4 border-blue-500 bg-blue-900/30 flex items-center justify-center active:scale-95 transition-transform shadow-[0_0_30px_rgba(0,210,255,0.3)]">
+                    <span class="text-5xl filter drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]">🖐️</span>
+                </button>
+            </div>
+            
+            <div class="w-full max-w-md mx-auto bg-gray-800 h-8 rounded border border-gray-600 overflow-hidden relative">
+                <div id="biometric-bar" class="bg-gradient-to-r from-blue-600 to-blue-400 h-full transition-all duration-75" style="width: 0%"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-white drop-shadow-md">CARGANDO...</div>
+            </div>
+            <p id="biometric-timer" class="text-red-500 font-mono text-2xl">10.0s</p>
+        </div>
+
+        <!-- MISIÓN 2: GEMAS DEL INFINITO -->
+        <div id="mission-2" class="mission-container hidden space-y-4 text-center">
+            <h2 class="text-xl text-purple-400 uppercase tracking-widest">2. Gemas del Infinito</h2>
+            <p class="text-sm text-gray-400">Recoge las 12 gemas antes de que se agote el tiempo.</p>
+            <div id="gems-container" class="relative w-full h-80 bg-black/60 border border-purple-500 rounded-lg overflow-hidden cursor-crosshair">
+                <!-- Gemas dinámicas -->
+            </div>
+            <div class="flex justify-between max-w-md mx-auto font-mono text-lg">
+                <span id="gems-timer" class="text-red-400">15s</span>
+                <span id="gems-counter" class="text-purple-400">0/12</span>
+            </div>
+        </div>
+
+        <!-- MISIÓN 3: RADAR WAKANDA -->
+        <div id="mission-3" class="mission-container hidden space-y-4 text-center">
+            <h2 class="text-xl text-green-400 uppercase tracking-widest">3. Radar Wakanda</h2>
+            <p class="text-sm text-gray-400">Encuentra el punto invisible. El radar te guiará.</p>
+            <div id="radar-map" class="relative w-full h-80 bg-[#0a1f0a] border-2 border-green-600 rounded-lg cursor-crosshair overflow-hidden touch-none mx-auto max-w-md">
+                <!-- Grid decorativo -->
+                <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle, #33ff33 1px, transparent 1px); background-size: 20px 20px;"></div>
+                <div class="absolute top-1/2 left-0 w-full h-[1px] bg-green-800"></div>
+                <div class="absolute left-1/2 top-0 h-full w-[1px] bg-green-800"></div>
+                
+                <div id="radar-ping" class="absolute w-12 h-12 -ml-6 -mt-6 rounded-full border-2 border-green-400 opacity-0 transition-opacity duration-300 box-content"></div>
+            </div>
+            <p id="radar-feedback" class="text-green-500 font-bold uppercase tracking-widest text-xl h-8">ESPERANDO...</p>
+        </div>
+
+        <!-- MISIÓN 4: MEMORIA DE JARVIS -->
+        <div id="mission-4" class="mission-container hidden space-y-4 text-center">
+            <h2 class="text-xl text-yellow-400 uppercase tracking-widest">4. Memoria de Jarvis</h2>
+            <p class="text-sm text-gray-400">Memoriza la secuencia de activación.</p>
+            <div id="hero-grid" class="grid grid-cols-2 gap-4 max-w-[280px] mx-auto mt-4">
+                <div data-id="0" class="hero-node aspect-square border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center hover:bg-blue-500/20 active:bg-blue-500/40 cursor-pointer transition-colors bg-black/40">
+                    <span class="text-3xl mb-1">🛡️</span>
+                    <span class="text-[10px] uppercase">Capitán</span>
+                </div>
+                <div data-id="1" class="hero-node aspect-square border-2 border-red-500 rounded-lg flex flex-col items-center justify-center hover:bg-red-500/20 active:bg-red-500/40 cursor-pointer transition-colors bg-black/40">
+                    <span class="text-3xl mb-1">🦾</span>
+                    <span class="text-[10px] uppercase">Stark</span>
+                </div>
+                <div data-id="2" class="hero-node aspect-square border-2 border-yellow-500 rounded-lg flex flex-col items-center justify-center hover:bg-yellow-500/20 active:bg-yellow-500/40 cursor-pointer transition-colors bg-black/40">
+                    <span class="text-3xl mb-1">⚡</span>
+                    <span class="text-[10px] uppercase">Thor</span>
+                </div>
+                <div data-id="3" class="hero-node aspect-square border-2 border-green-500 rounded-lg flex flex-col items-center justify-center hover:bg-green-500/20 active:bg-green-500/40 cursor-pointer transition-colors bg-black/40">
+                    <span class="text-3xl mb-1">👊</span>
+                    <span class="text-[10px] uppercase">Hulk</span>
+                </div>
+            </div>
+            <div id="memory-msg" class="h-8 text-yellow-500 font-mono text-sm mt-2">INICIANDO...</div>
+        </div>
+
+        <!-- MISIÓN 5: ARKANOID -->
+        <div id="mission-5" class="mission-container hidden space-y-2 text-center">
+            <h2 class="text-xl text-red-400 retro-font uppercase">5. Protocolo Rompemuros</h2>
+            <p class="text-xs text-gray-400 mb-2">Destruye los 24 bloques. Si fallas, reinicias.</p>
+            <canvas id="arkanoidCanvas" width="480" height="320" class="w-full max-w-[480px] border border-red-900 shadow-[0_0_20px_rgba(255,0,0,0.2)]"></canvas>
+            
+            <div class="mobile-controls md:hidden">
+                <div class="control-btn" ontouchstart="arkLeft=true" ontouchend="arkLeft=false">⬅️</div>
+                <div class="control-btn" ontouchstart="arkRight=true" ontouchend="arkRight=false">➡️</div>
+            </div>
+            <p class="hidden md:block text-xs text-gray-500 mt-2">← Flechas para mover →</p>
+        </div>
+
+        <!-- MISIÓN 6: SPACE INVADERS -->
+        <div id="mission-6" class="mission-container hidden space-y-2 text-center">
+            <h2 class="text-xl text-green-500 retro-font uppercase">6. Era de Ultrón</h2>
+            <p class="text-xs text-gray-400 mb-2">Elimina a los 20 centinelas antes de que aterricen.</p>
+            <canvas id="invadersCanvas" width="480" height="320" class="w-full max-w-[480px] border border-green-900 shadow-[0_0_20px_rgba(0,255,0,0.2)]"></canvas>
+            
+            <div class="mobile-controls md:hidden gap-2">
+                <div class="control-btn" ontouchstart="invLeft=true" ontouchend="invLeft=false">⬅️</div>
+                <div class="control-btn bg-red-900/50 border-red-500" ontouchstart="fireBullet()">🔫</div>
+                <div class="control-btn" ontouchstart="invRight=true" ontouchend="invRight=false">➡️</div>
+            </div>
+            <p class="hidden md:block text-xs text-gray-500 mt-2">← Mover → | Espacio: Disparar</p>
+        </div>
+
+        <!-- MISIÓN 7: TETRIS -->
+        <div id="mission-7" class="mission-container hidden space-y-4 text-center">
+            <h2 class="text-xl text-blue-400 retro-font uppercase">7. Marvel Tetris</h2>
+            <p class="text-xs text-gray-400">Completa 3 líneas para avanzar.</p>
+            <div class="flex flex-col md:flex-row justify-center items-start gap-6">
+                <canvas id="tetrisCanvas" width="240" height="400" class="border-4 border-gray-700 bg-gray-900 mx-auto"></canvas>
+                
+                <div class="flex flex-col items-center gap-4 mt-4 md:mt-0">
+                    <div class="bg-gray-800 p-4 rounded text-center w-full">
+                        <p class="text-xs text-gray-400">OBJETIVO</p>
+                        <p class="text-2xl font-bold text-white" id="tetris-goal">3</p>
+                        <p class="text-xs text-gray-400">LÍNEAS</p>
+                    </div>
+
+                    <!-- Controles Tetris -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div></div>
+                        <button onmousedown="tetrisRotate()" class="bg-gray-700 p-4 rounded active:bg-blue-600">🔄</button>
+                        <div></div>
+                        <button onmousedown="tetrisMove(-1)" class="bg-gray-700 p-4 rounded active:bg-blue-600">⬅️</button>
+                        <button onmousedown="tetrisDropManual()" class="bg-gray-700 p-4 rounded active:bg-blue-600">⬇️</button>
+                        <button onmousedown="tetrisMove(1)" class="bg-gray-700 p-4 rounded active:bg-blue-600">➡️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MISIÓN 8: CORTAFUEGOS -->
+        <div id="mission-8" class="mission-container hidden space-y-8 text-center pt-4">
+            <h2 class="text-xl text-orange-500 uppercase tracking-widest border-b border-orange-500 pb-2 inline-block">8. Cortafuegos Final</h2>
+            
+            <div class="bg-black/40 p-6 rounded-lg border-l-4 border-orange-500 text-left max-w-lg mx-auto">
+                <p class="text-gray-400 text-sm mb-2">PREGUNTA DE SEGURIDAD:</p>
+                <p class="text-lg italic text-white leading-relaxed">
+                    "Soy el dios que todos ignoran hasta que me necesitan. 
+                    Perdí a mi hermano muchas veces pero mi destino es sobrevivir. 
+                    Para ver el nombre, dime: <br>
+                    <span class="text-orange-400 font-bold">¿Cómo se llama el villano que hizo que los Vengadores se unieran por primera vez?</span>"
+                </p>
+            </div>
+
+            <div class="max-w-xs mx-auto space-y-4">
+                <input type="text" id="final-answer" class="w-full bg-slate-800/50 border-2 border-orange-500/50 text-center text-xl py-3 rounded text-white focus:outline-none focus:border-orange-500 transition-colors uppercase placeholder-gray-600" placeholder="ESCRIBE EL NOMBRE">
+                <button onclick="checkFinalAnswer()" class="btn-stark w-full py-3 rounded font-bold text-orange-400 hover:text-black hover:bg-orange-500 border-orange-500">DESENCRIPTAR</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA VICTORIA -->
+        <div id="screen-victory" class="mission-container hidden text-center flex flex-col items-center justify-center py-8">
+            <h2 class="text-4xl md:text-6xl font-bold text-yellow-500 glitch mb-8 uppercase tracking-tighter">Misión<br>Cumplida</h2>
+            
+            <div class="relative w-full max-w-lg p-1 bg-gradient-to-r from-red-500 via-yellow-500 to-blue-500 rounded-xl animate-[pulse_3s_ease-in-out_infinite]">
+                <div class="bg-slate-900 rounded-lg p-8 md:p-12 border border-slate-700">
+                    <p class="text-blue-400 text-sm tracking-[0.2em] mb-4 uppercase">Tu Amigo Invisible es</p>
+                    <hr class="border-slate-700 mb-6">
+                    <p class="text-3xl md:text-5xl font-bold text-white mb-2 tracking-wide font-sans leading-tight">
+                        ANTONIO<br>JOSE ZAFRA
+                    </p>
+                    <p class="text-xl text-yellow-500 font-bold mt-4">(Tu Cuñado)</p>
+                </div>
+            </div>
+
+            <p class="text-gray-400 mt-10 max-w-md mx-auto">
+                Excelente trabajo, Agente Gutiérrez. Disfruta de la cena de Reyes 2026.
+            </p>
+            <div class="text-4xl mt-4 space-x-4">👑 🐫 🎁</div>
+        </div>
+
+    </main>
+
+    <footer class="mt-4 text-gray-600 text-[10px] uppercase tracking-widest text-center">
+        Stark Industries Secure Server • 2026 • Auth: V.G.
+    </footer>
+
+    <script>
+        /* --- LÓGICA DEL JUEGO --- */
+
+        let currentMission = 0;
+        let missionInterval = null; // Para limpiar timers globales
+
+        // Variables Globales de Control (Touch/Keyboard)
+        let arkLeft = false, arkRight = false;
+        let invLeft = false, invRight = false;
+        
+        // --- NAVEGACIÓN ---
+        function showScreen(id) {
+            document.querySelectorAll('.mission-container, #screen-intro').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            // Limpiar estados anteriores
+            if(missionInterval) clearInterval(missionInterval);
+        }
+
+        function nextMission(num) {
+            currentMission = num;
+            const status = document.getElementById('mission-status');
+            if(status) status.innerText = `FASE: 0${num}/08`;
+            
+            // Dispatcher
+            switch(num) {
+                case 1: startMission1(); break;
+                case 2: startMission2(); break;
+                case 3: startMission3(); break;
+                case 4: startMission4(); break;
+                case 5: startMission5(); break;
+                case 6: startMission6(); break;
+                case 7: startMission7(); break;
+                case 8: showScreen('mission-8'); break;
+                case 9: showScreen('screen-victory'); break;
+            }
+        }
+
+        // --- MISIÓN 1: BIOMÉTRICO ---
+        function startMission1() {
+            showScreen('mission-1');
+            let progress = 0;
+            let timeLeft = 10.0;
+            const bar = document.getElementById('biometric-bar');
+            const timerText = document.getElementById('biometric-timer');
+            const btn = document.getElementById('biometric-btn');
+            
+            // Reset UI
+            bar.style.width = "0%";
+            timerText.innerText = "10.0s";
+
+            missionInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                timerText.innerText = `${Math.max(0, timeLeft).toFixed(1)}s`;
+                if(timeLeft <= 0) {
+                    clearInterval(missionInterval);
+                    alert("TIEMPO AGOTADO. Reiniciando escaneo...");
+                    startMission1();
+                }
+            }, 100);
+
+            btn.onclick = (e) => {
+                // Efecto visual simple
+                e.target.style.transform = "scale(0.9)";
+                setTimeout(() => e.target.style.transform = "scale(1)", 50);
+
+                progress += 6; // ~17 clicks necesarios
+                if (progress > 100) progress = 100;
+                bar.style.width = progress + "%";
+                
+                if(progress >= 100) {
+                    clearInterval(missionInterval);
+                    setTimeout(() => nextMission(2), 300);
+                }
+            };
+        }
+
+        // --- MISIÓN 2: GEMAS ---
+        function startMission2() {
+            showScreen('mission-2');
+            const container = document.getElementById('gems-container');
+            container.innerHTML = ''; // Limpiar
+            let gemsCollected = 0;
+            let timeLeft = 15;
+            const colors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#06b6d4'];
+            
+            document.getElementById('gems-counter').innerText = "0/12";
+            document.getElementById('gems-timer').innerText = "15s";
+
+            missionInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('gems-timer').innerText = timeLeft + "s";
+                if(timeLeft <= 0) {
+                    clearInterval(missionInterval);
+                    alert("THANOS HA GANADO. Debes ser más rápido.");
+                    startMission2();
+                }
+            }, 1000);
+
+            for(let i=0; i<12; i++) {
+                const gem = document.createElement('div');
+                gem.className = 'absolute w-8 h-8 cursor-pointer rounded-full shadow-[0_0_10px_rgba(255,255,255,0.8)] flex items-center justify-center transform hover:scale-110 transition-transform';
+                gem.style.backgroundColor = colors[i % colors.length];
+                gem.style.left = Math.random() * 85 + 5 + "%";
+                gem.style.top = Math.random() * 85 + 5 + "%";
+                gem.innerText = "💎";
+                gem.style.fontSize = "14px";
+                
+                gem.onclick = function() {
+                    this.remove();
+                    gemsCollected++;
+                    document.getElementById('gems-counter').innerText = `${gemsCollected}/12`;
+                    if(gemsCollected >= 12) {
+                        clearInterval(missionInterval);
+                        setTimeout(() => nextMission(3), 500);
+                    }
+                };
+                container.appendChild(gem);
+            }
+        }
+
+        // --- MISIÓN 3: RADAR ---
+        function startMission3() {
+            showScreen('mission-3');
+            const map = document.getElementById('radar-map');
+            const feedback = document.getElementById('radar-feedback');
+            const ping = document.getElementById('radar-ping');
+            
+            // Ocultar ping anterior
+            ping.style.opacity = 0;
+            feedback.innerText = "RASTREANDO...";
+            feedback.className = "text-green-500 font-bold uppercase tracking-widest text-xl h-8";
+
+            // Objetivo con margen
+            const targetX = 30 + Math.random() * (map.clientWidth - 60);
+            const targetY = 30 + Math.random() * (map.clientHeight - 60);
+            let found = false;
+
+            function checkDistance(clientX, clientY) {
+                if(found) return;
+                const rect = map.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                
+                const dist = Math.sqrt(Math.pow(x - targetX, 2) + Math.pow(y - targetY, 2));
+                
+                if(dist < 30) {
+                    feedback.innerText = "¡OBJETIVO LOCALIZADO!";
+                    feedback.className = "text-red-500 font-bold animate-pulse text-xl h-8";
+                    ping.style.left = targetX + "px";
+                    ping.style.top = targetY + "px";
+                    ping.style.opacity = 1;
+                    
+                    // Click para confirmar
+                    map.onclick = () => {
+                        found = true;
+                        map.onmousemove = null;
+                        map.onclick = null;
+                        nextMission(4);
+                    }
+                } else if(dist < 80) {
+                    feedback.innerText = "ALERTA MÁXIMA";
+                    feedback.style.color = "#ef4444"; // Rojo
+                } else if(dist < 150) {
+                    feedback.innerText = "SEÑAL FUERTE";
+                    feedback.style.color = "#eab308"; // Amarillo
+                } else {
+                    feedback.innerText = "BUSCANDO...";
+                    feedback.style.color = "#15803d"; // Verde oscuro
+                }
+            }
+
+            map.onmousemove = (e) => checkDistance(e.clientX, e.clientY);
+            // Soporte Touch
+            map.ontouchmove = (e) => {
+                e.preventDefault();
+                checkDistance(e.touches[0].clientX, e.touches[0].clientY);
+            };
+        }
+
+        // --- MISIÓN 4: MEMORIA ---
+        function startMission4() {
+            showScreen('mission-4');
+            const sequence = [];
+            for(let i=0; i<4; i++) sequence.push(Math.floor(Math.random()*4));
+            
+            const nodes = document.querySelectorAll('.hero-node');
+            const msg = document.getElementById('memory-msg');
+            let canClick = false;
+
+            // Reset estilos
+            nodes.forEach(n => {
+                n.classList.remove('ring-4', 'ring-white', 'bg-white/20');
+                n.onclick = null;
+            });
+
+            async function playSequence() {
+                canClick = false;
+                msg.innerText = "JARVIS: MOSTRANDO PATRÓN...";
+                msg.className = "text-yellow-500 font-mono text-sm mt-2";
+                
+                await new Promise(r => setTimeout(r, 800));
+
+                for(let id of sequence) {
+                    const node = document.querySelector(`.hero-node[data-id="${id}"]`);
+                    node.classList.add('bg-white', 'scale-105'); // Flash fuerte
+                    await new Promise(r => setTimeout(r, 600));
+                    node.classList.remove('bg-white', 'scale-105');
+                    await new Promise(r => setTimeout(r, 300));
+                }
+                
+                msg.innerText = "TU TURNO, AGENTE";
+                msg.className = "text-green-500 font-bold animate-pulse mt-2";
+                canClick = true;
+                enableInput();
+            }
+
+            let playerIdx = 0;
+            function enableInput() {
+                nodes.forEach(node => {
+                    node.onclick = () => {
+                        if(!canClick) return;
+                        
+                        // Feedback visual click
+                        node.classList.add('ring-2', 'ring-white');
+                        setTimeout(() => node.classList.remove('ring-2', 'ring-white'), 200);
+
+                        const id = parseInt(node.getAttribute('data-id'));
+                        
+                        if(id === sequence[playerIdx]) {
+                            playerIdx++;
+                            if(playerIdx === sequence.length) {
+                                msg.innerText = "ACCESO CONCEDIDO";
+                                msg.className = "text-blue-400 font-bold mt-2";
+                                canClick = false;
+                                setTimeout(() => nextMission(5), 1000);
+                            }
+                        } else {
+                            msg.innerText = "ERROR DE PATRÓN";
+                            msg.className = "text-red-500 font-bold mt-2";
+                            canClick = false;
+                            playerIdx = 0;
+                            setTimeout(playSequence, 1500);
+                        }
+                    };
+                });
+            }
+            
+            setTimeout(playSequence, 500);
+        }
+
+        // --- MISIÓN 5: ARKANOID (MEJORADO) ---
+        function startMission5() {
+            showScreen('mission-5');
+            const canvas = document.getElementById('arkanoidCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Reset controls
+            arkLeft = false; arkRight = false;
+
+            let ballRadius = 6;
+            let x = canvas.width/2;
+            let y = canvas.height-30;
+            
+            // Velocidad y ángulo inicial
+            let speed = 4; 
+            let dx = speed;
+            let dy = -speed;
+            
+            let paddleHeight = 10;
+            let paddleWidth = 80;
+            let paddleX = (canvas.width-paddleWidth)/2;
+            
+            // Ladrillos
+            const brickRowCount = 3;
+            const brickColumnCount = 8;
+            const brickWidth = 50;
+            const brickHeight = 20;
+            const brickPadding = 8;
+            const brickOffsetTop = 30;
+            const brickOffsetLeft = 15; // Centrado
+            
+            let bricks = [];
+            let bricksLeft = brickRowCount * brickColumnCount;
+
+            for(let c=0; c<brickColumnCount; c++) {
+                bricks[c] = [];
+                for(let r=0; r<brickRowCount; r++) {
+                    bricks[c][r] = { x: 0, y: 0, status: 1 };
+                }
+            }
+
+            // Keyboard listeners
+            document.addEventListener("keydown", (e) => {
+                if(e.key == "Right" || e.key == "ArrowRight") arkRight = true;
+                else if(e.key == "Left" || e.key == "ArrowLeft") arkLeft = true;
+            }, false);
+            document.addEventListener("keyup", (e) => {
+                if(e.key == "Right" || e.key == "ArrowRight") arkRight = false;
+                else if(e.key == "Left" || e.key == "ArrowLeft") arkLeft = false;
+            }, false);
+
+            let req; // Animation Frame ID
+
+            function draw() {
+                if(currentMission !== 5) { cancelAnimationFrame(req); return; }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Ladrillos
+                for(let c=0; c<brickColumnCount; c++) {
+                    for(let r=0; r<brickRowCount; r++) {
+                        if(bricks[c][r].status == 1) {
+                            let brickX = (c*(brickWidth+brickPadding))+brickOffsetLeft;
+                            let brickY = (r*(brickHeight+brickPadding))+brickOffsetTop;
+                            bricks[c][r].x = brickX;
+                            bricks[c][r].y = brickY;
+                            
+                            // Colisión Ladrillos
+                            if(x > brickX && x < brickX+brickWidth && y > brickY && y < brickY+brickHeight) {
+                                dy = -dy;
+                                bricks[c][r].status = 0;
+                                bricksLeft--;
+                                if(bricksLeft === 0) {
+                                    cancelAnimationFrame(req);
+                                    nextMission(6);
+                                    return;
+                                }
+                            }
+                            
+                            ctx.beginPath();
+                            ctx.rect(brickX, brickY, brickWidth, brickHeight);
+                            ctx.fillStyle = r === 0 ? "#ef4444" : (r === 1 ? "#eab308" : "#3b82f6");
+                            ctx.fill();
+                            ctx.closePath();
+                        }
+                    }
+                }
+
+                // Bola
+                ctx.beginPath();
+                ctx.arc(x, y, ballRadius, 0, Math.PI*2);
+                ctx.fillStyle = "#fff";
+                ctx.fill();
+                ctx.closePath();
+
+                // Paleta
+                ctx.beginPath();
+                ctx.rect(paddleX, canvas.height-paddleHeight, paddleWidth, paddleHeight);
+                ctx.fillStyle = "#00d2ff";
+                ctx.fill();
+                ctx.closePath();
+
+                // Rebote Paredes
+                if(x + dx > canvas.width-ballRadius || x + dx < ballRadius) dx = -dx;
+                if(y + dy < ballRadius) dy = -dy;
+                
+                // Rebote Paleta (Física dinámica para evitar repetición)
+                else if(y + dy > canvas.height-ballRadius-paddleHeight) { // Check altura paleta
+                    if(x > paddleX && x < paddleX + paddleWidth) {
+                         // Lógica de "Frecuencia variable": cambiar ángulo según dónde pegue
+                        let hitPoint = x - (paddleX + paddleWidth/2);
+                        // Normalizar hitPoint (-1 a 1)
+                        hitPoint = hitPoint / (paddleWidth/2);
+                        
+                        // Nuevo ángulo
+                        dx = hitPoint * speed * 1.5; // Factor de giro
+                        dy = -speed; 
+                    }
+                }
+                
+                // Game Over Condition (Suelo)
+                if(y + dy > canvas.height-ballRadius) {
+                    cancelAnimationFrame(req);
+                    alert("¡PROTOCOLO FALLIDO! Reiniciando sistema...");
+                    startMission5(); // Reinicio total
+                    return;
+                }
+
+                // Movimiento Paleta
+                if(arkRight && paddleX < canvas.width-paddleWidth) paddleX += 6;
+                else if(arkLeft && paddleX > 0) paddleX -= 6;
+
+                x += dx;
+                y += dy;
+                req = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // --- MISIÓN 6: SPACE INVADERS ---
+        function startMission6() {
+            showScreen('mission-6');
+            const canvas = document.getElementById('invadersCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Reset Inputs
+            invLeft = false; invRight = false;
+            
+            let player = { x: canvas.width/2 - 15, y: canvas.height - 30, w: 30, h: 20 };
+            let bullets = [];
+            window.fireBullet = () => { // Global para botón táctil
+                if(bullets.length < 3) bullets.push({ x: player.x + 12, y: player.y, speed: 6 });
+            };
+
+            // Enemigos
+            let aliens = [];
+            const rows = 4; 
+            const cols = 5; 
+            for(let i=0; i<rows; i++) {
+                for(let j=0; j<cols; j++) {
+                    aliens.push({
+                        x: 50 + j * 60,
+                        y: 30 + i * 35,
+                        w: 30, h: 20,
+                        alive: true,
+                        type: i % 2 // 0: Verde, 1: Rojo
+                    });
+                }
+            }
+            
+            // Animación alien global
+            let alienDir = 1;
+            let alienSpeed = 0.5;
+
+            // Controles Teclado
+            document.addEventListener("keydown", (e) => {
+                if(e.key == "ArrowRight") invRight = true;
+                if(e.key == "ArrowLeft") invLeft = true;
+                if(e.key == " " && currentMission === 6) { e.preventDefault(); fireBullet(); }
+            });
+            document.addEventListener("keyup", (e) => {
+                if(e.key == "ArrowRight") invRight = false;
+                if(e.key == "ArrowLeft") invLeft = false;
+            });
+
+            let req;
+            function loop() {
+                if(currentMission !== 6) { cancelAnimationFrame(req); return; }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Jugador
+                ctx.fillStyle = "#3b82f6"; // Azul
+                ctx.fillRect(player.x, player.y, player.w, player.h);
+                // Cañón
+                ctx.fillRect(player.x + 10, player.y - 5, 10, 5);
+
+                if(invRight && player.x < canvas.width - player.w) player.x += 4;
+                if(invLeft && player.x > 0) player.x -= 4;
+
+                // Balas
+                ctx.fillStyle = "#fbbf24"; // Amarillo
+                bullets.forEach((b, i) => {
+                    b.y -= b.speed;
+                    ctx.fillRect(b.x, b.y, 6, 12);
+                    if(b.y < 0) bullets.splice(i, 1);
+                });
+
+                // Mover Alienígenas en bloque
+                let touchEdge = false;
+                aliens.forEach(a => {
+                    if(a.alive) {
+                        if(a.x + a.w > canvas.width || a.x < 0) touchEdge = true;
+                    }
+                });
+                
+                if(touchEdge) {
+                    alienDir *= -1;
+                    aliens.forEach(a => a.y += 10); // Bajar
+                }
+
+                // Dibujar y lógica aliens
+                let aliveCount = 0;
+                let gameOver = false;
+
+                aliens.forEach(a => {
+                    if(a.alive) {
+                        aliveCount++;
+                        a.x += alienSpeed * alienDir;
+
+                        ctx.fillStyle = a.type === 0 ? "#22c55e" : "#ef4444";
+                        // Forma alien simple
+                        ctx.fillRect(a.x, a.y, a.w, a.h);
+                        // Ojos
+                        ctx.fillStyle = "black";
+                        ctx.fillRect(a.x+5, a.y+5, 5, 5);
+                        ctx.fillRect(a.x+20, a.y+5, 5, 5);
+
+                        // Colisiones bala
+                        bullets.forEach((b, bi) => {
+                            if(b.x > a.x && b.x < a.x + a.w && b.y > a.y && b.y < a.y + a.h) {
+                                a.alive = false;
+                                bullets.splice(bi, 1);
+                                alienSpeed += 0.05; // Acelerar
+                            }
+                        });
+
+                        if(a.y + a.h >= player.y) gameOver = true;
+                    }
+                });
+
+                if(gameOver) {
+                    cancelAnimationFrame(req);
+                    alert("INVASIÓN COMPLETADA. LA TIERRA HA CAÍDO. Reiniciando...");
+                    startMission6();
+                    return;
+                }
+
+                if(aliveCount === 0) {
+                    cancelAnimationFrame(req);
+                    nextMission(7);
+                } else {
+                    req = requestAnimationFrame(loop);
+                }
+            }
+            loop();
+        }
+
+        // --- MISIÓN 7: TETRIS ---
+        let tetrisReq;
+        function startMission7() {
+            showScreen('mission-7');
+            const canvas = document.getElementById('tetrisCanvas');
+            const context = canvas.getContext('2d');
+            context.scale(20, 20); // Bloques de 20px
+
+            // Funciones de juego
+            function arenaSweep() {
+                let rowCount = 1;
+                outer: for (let y = arena.length - 1; y > 0; --y) {
+                    for (let x = 0; x < arena[y].length; ++x) {
+                        if (arena[y][x] === 0) continue outer;
+                    }
+                    const row = arena.splice(y, 1)[0].fill(0);
+                    arena.unshift(row);
+                    ++y;
+                    
+                    player.score += 1;
+                    const goal = 3 - player.score;
+                    document.getElementById('tetris-goal').innerText = Math.max(0, goal);
+                    
+                    if(player.score >= 3) {
+                        cancelAnimationFrame(tetrisReq);
+                        setTimeout(() => nextMission(8), 500);
+                        return;
+                    }
+                }
+            }
+
+            function collide(arena, player) {
+                const [m, o] = [player.matrix, player.pos];
+                for (let y = 0; y < m.length; ++y) {
+                    for (let x = 0; x < m[y].length; ++x) {
+                        if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+                    }
+                }
+                return false;
+            }
+
+            function createMatrix(w, h) {
+                const matrix = [];
+                while (h--) matrix.push(new Array(w).fill(0));
+                return matrix;
+            }
+
+            function createPiece(type) {
+                if (type === 'I') return [[0, 1, 0, 0],[0, 1, 0, 0],[0, 1, 0, 0],[0, 1, 0, 0]];
+                if (type === 'L') return [[0, 2, 0],[0, 2, 0],[0, 2, 2]];
+                if (type === 'J') return [[0, 3, 0],[0, 3, 0],[3, 3, 0]];
+                if (type === 'O') return [[4, 4],[4, 4]];
+                if (type === 'Z') return [[5, 5, 0],[0, 5, 5],[0, 0, 0]];
+                if (type === 'S') return [[0, 6, 6],[6, 6, 0],[0, 0, 0]];
+                if (type === 'T') return [[0, 7, 0],[7, 7, 7],[0, 0, 0]];
+            }
+
+            function draw() {
+                if(currentMission !== 7) return;
+                // Fondo oscuro
+                context.fillStyle = '#111';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                drawMatrix(arena, {x: 0, y: 0});
+                drawMatrix(player.matrix, player.pos);
+            }
+
+            function drawMatrix(matrix, offset) {
+                matrix.forEach((row, y) => {
+                    row.forEach((value, x) => {
+                        if (value !== 0) {
+                            context.fillStyle = colors[value];
+                            context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                            // Borde sutil
+                            context.lineWidth = 0.05;
+                            context.strokeStyle = 'white';
+                            context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+                        }
+                    });
+                });
+            }
+
+            function merge(arena, player) {
+                player.matrix.forEach((row, y) => {
+                    row.forEach((value, x) => {
+                        if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value;
+                    });
+                });
+            }
+
+            function playerDrop() {
+                player.pos.y++;
+                if (collide(arena, player)) {
+                    player.pos.y--;
+                    merge(arena, player);
+                    playerReset();
+                    arenaSweep();
+                }
+                dropCounter = 0;
+            }
+
+            function playerMove(dir) {
+                player.pos.x += dir;
+                if (collide(arena, player)) player.pos.x -= dir;
+            }
+
+            function playerReset() {
+                const pieces = 'ILJOTSZ';
+                player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]);
+                player.pos.y = 0;
+                player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+                if (collide(arena, player)) {
+                    arena.forEach(row => row.fill(0));
+                    player.score = 0;
+                    document.getElementById('tetris-goal').innerText = "3";
+                }
+            }
+
+            function playerRotate(dir) {
+                const pos = player.pos.x;
+                let offset = 1;
+                rotate(player.matrix, dir);
+                while (collide(arena, player)) {
+                    player.pos.x += offset;
+                    offset = -(offset + (offset > 0 ? 1 : -1));
+                    if (offset > player.matrix[0].length) {
+                        rotate(player.matrix, -dir);
+                        player.pos.x = pos;
+                        return;
+                    }
+                }
+            }
+
+            function rotate(matrix, dir) {
+                for (let y = 0; y < matrix.length; ++y) {
+                    for (let x = 0; x < y; ++x) {
+                        [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+                    }
+                }
+                if (dir > 0) matrix.forEach(row => row.reverse());
+                else matrix.reverse();
+            }
+
+            const colors = [
+                null, 
+                '#00d2ff', // I (Blue)
+                '#ffcc00', // L (Yellow)
+                '#ff003c', // J (Red)
+                '#4ade80', // O (Green)
+                '#a855f7', // Z (Purple)
+                '#f472b6', // S (Pink)
+                '#fb923c', // T (Orange)
+            ];
+            
+            const arena = createMatrix(12, 20);
+            const player = { pos: {x: 0, y: 0}, matrix: null, score: 0 };
+
+            let dropCounter = 0;
+            let dropInterval = 1000;
+            let lastTime = 0;
+
+            function update(time = 0) {
+                if(currentMission !== 7) return;
+                const deltaTime = time - lastTime;
+                lastTime = time;
+                dropCounter += deltaTime;
+                if (dropCounter > dropInterval) playerDrop();
+                draw();
+                tetrisReq = requestAnimationFrame(update);
+            }
+
+            // Exponer al window para botones
+            window.tetrisMove = playerMove;
+            window.tetrisRotate = () => playerRotate(1);
+            window.tetrisDropManual = () => playerDrop();
+
+            playerReset();
+            update();
+        }
+
+        // --- MISIÓN 8: FINAL ---
+        function checkFinalAnswer() {
+            const ans = document.getElementById('final-answer').value.trim().toLowerCase();
+            // LOKI es la respuesta
+            if(ans === "loki") {
+                nextMission(9);
+            } else {
+                alert("ACCESO DENEGADO. Pista: Es el hermano adoptivo de Thor.");
+                document.getElementById('final-answer').value = "";
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        showScreen('screen-intro');
+
+    </script>
+</body>
+</html>
